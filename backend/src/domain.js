@@ -11,8 +11,41 @@ export const telemetrySchema = z
     frequency: z.number().finite().min(0).max(100).optional(),
     powerFactor: z.number().finite().min(0).max(1).optional(),
     temperature: z.number().finite().min(-50).max(200).optional(),
+    relays: z
+      .array(z.union([z.boolean(), z.literal(0), z.literal(1)]))
+      .min(4)
+      .max(8)   // 4 kênh lệnh + tối đa 4 bit trạng thái (cửa gió, phản hồi contactor, iOF/iSD cầu dao tổng)
+      .transform((values) => values.map(Boolean))
+      .optional(),
   })
   .strict();
+export const relayStateSchema = z
+  .object({
+    relays: z
+      .array(z.union([z.boolean(), z.literal(0), z.literal(1)]))
+      .min(4)
+      .max(8)   // 4 kênh lệnh + tối đa 4 bit trạng thái (cửa gió, phản hồi contactor, iOF/iSD cầu dao tổng)
+      .transform((values) => values.map(Boolean)),
+  })
+  .strict();
+export const relayCommandSchema = z
+  .object({
+    channel: z.number().int().min(0).max(3),
+    state: z.boolean(),
+  })
+  .strict();
+// Lệnh relay chờ thiết bị thực hiện. Quá thời hạn này lệnh bị bỏ (thiết bị không phản hồi,
+// hoặc người vận hành đã đổi tay tại tủ) để lệnh cũ không ghi đè thao tác tại chỗ.
+export const RELAY_COMMAND_TTL_MS = 30000;
+export const relayCommandExpired = (command, now = Date.now()) => {
+  const at = Date.parse(command?.updatedAt);
+  return !Number.isFinite(at) || now - at > RELAY_COMMAND_TTL_MS;
+};
+// Khi thiết bị báo trạng thái: chỉ xoá lệnh đã được thực hiện (trạng thái khớp) hoặc đã hết hạn.
+// Lệnh chưa khớp được giữ lại để MASTER gửi lại (gói LoRa có thể bị mất / đến sau gói số đo).
+export const relayCommandSettled = (command, relays, now = Date.now()) =>
+  relayCommandExpired(command, now) ||
+  Boolean(relays[command.channel]) === command.state;
 const offset = 7 * 3600000;
 export const localDay = (value = Date.now()) =>
   new Date(new Date(value).getTime() + offset).toISOString().slice(0, 10);
@@ -106,6 +139,15 @@ export function detectedFaults(reading, thresholds) {
     });
   return faults;
 }
+// Tủ tổng (cabinet-main) đo TOÀN BỘ tòa nhà; các tủ tầng là đồng hồ con. Có số liệu tủ tổng thì
+// tổng = tủ tổng (không cộng thêm tủ tầng, tránh đếm 2 lần); chưa có thì tổng = cộng các tủ tầng.
+export const MAIN_CABINET = "cabinet-main";
+export function totalKwh(rows, cabinetOf) {
+  if (!rows.length) return null;
+  const main = rows.filter((r) => cabinetOf(r.deviceId) === MAIN_CABINET);
+  const use = main.length ? main : rows;
+  return use.reduce((s, r) => s + r.kwh, 0);
+}
 export function aggregateEnergy(rows, range, period, catalog) {
   return range.labels.map((date) => {
     const matching = rows.filter(
@@ -121,7 +163,8 @@ export function aggregateEnergy(rows, range, period, catalog) {
       date,
       cabinet1: sum("cabinet-1"),
       cabinet2: sum("cabinet-2"),
-      total: matching.length ? matching.reduce((s, r) => s + r.kwh, 0) : null,
+      cabinetMain: sum(MAIN_CABINET),
+      total: totalKwh(matching, (id) => catalog.find((d) => d.id === id)?.cabinetId),
       coverageSeconds: matching.reduce(
         (s, r) => s + (r.coverageSeconds || 0),
         0,

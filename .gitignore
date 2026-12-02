@@ -1,4 +1,5 @@
 node_modules/
+.pio/
 dist/
 .next/
 .wrangler/
@@ -11,3 +12,12 @@ service-account*.json
 coverage/
 *.log
 firmware/**/secrets.h
+.firebase/
+
+# Firmware cũ: file cấu hình chứa bí mật thật (dùng secrets.example.h làm mẫu)
+firmware/powergrid_esp32/powergrid_master/master_config.h
+# File sinh theo từng máy (đường dẫn tuyệt đối) – tạo lại bằng firmware/vscode_intellisense.py
+firmware/**/compile_commands.json
+firmware/powergrid_esp32/**/.vscode/c_cpp_properties.json
+firmware/powergrid_esp32/.vscode/settings.json
+.venv/

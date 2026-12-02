@@ -1,0 +1,5 @@
+# Bí mật: KHÔNG commit
+libraries/PowerGridCommon/src/pg_secrets.h
+.pio/
+**/.pio/
+.vscode/

@@ -22,7 +22,7 @@ Trình duyệt → React frontend → API có Firebase ID token
 ## 2. Những thứ cần bàn giao
 
 | Nội dung | Lấy ở đâu? |
-|---|---|
+| --- | --- |
 | Source FE/BE, firmware mẫu, hướng dẫn | Clone Git |
 | Danh sách thư viện + lockfile | Đã có trong Git; cài bằng npm |
 | `frontend/.env.local` | Người nhận tạo từ `.env.example`, điền firebaseConfig Web |
@@ -138,13 +138,29 @@ Mẫu hiện có dành cho **ESP32 + PZEM-004T v3 một pha**. Người phụ tr
 
 Danh mục thiết bị thật không cố định. Trong `secrets.h`, khai báo `DEVICE_ID`, `DEVICE_NAME`, `CABINET_ID` (`cabinet-1` hoặc `cabinet-2`), `DEVICE_TYPE`, công suất định mức và ngưỡng đo. Thêm cùng deviceId/khóa vào `DEVICE_KEYS_JSON` trong backend rồi khởi động lại backend. Khi ESP32 khởi động, firmware tự gọi `/api/devices/register`; thiết bị xuất hiện trong Firestore `devices` và sơ đồ web sau lượt đồng bộ tiếp theo. Không cần sửa frontend để thêm thiết bị thứ 4, thứ 8 hoặc nhiều hơn.
 
-Sketch mẫu gửi **một thiết bị**; gateway nhiều cảm biến phải khai báo và gửi dữ liệu từng deviceId. Một board không tự nhận biết số lượng/tên/vị trí mọi thiết bị điện. Sơ đồ hiện là phân nhóm thiết bị theo tủ, không phải bản vẽ đấu dây tự động. Thiết bị mất mạng vẫn được giữ trên sơ đồ. Nếu dùng secrets.h cũ, thêm các trường mới theo secrets.example.h trước khi biên dịch.
+Sketch mẫu gửi **một thiết bị**; gateway nhiều cảm biến phải khai báo và gửi dữ liệu từng deviceId. Hệ thống thật hiện dùng `powergrid_master` + `powergrid_slave` (tủ 1, ESP-NOW) + `powergrid_lora_node` (tủ 2, LoRa); xem mục **Hệ thống thực tế 2 tủ** bên dưới. Các slot `SLAVE5`, `SLAVE6` trong `master_config.h` để dành cho tải LoRa thêm sau: điền deviceId, khóa riêng, LoRa ID, đặt `SLAVE*_ENABLED` thành `1` và thêm cùng deviceId/khóa vào `DEVICE_KEYS_JSON` của backend. Một board không tự nhận biết số lượng/tên/vị trí mọi thiết bị điện. Sơ đồ hiện là phân nhóm thiết bị theo tủ, không phải bản vẽ đấu dây tự động. Thiết bị mất mạng vẫn được giữ trên sơ đồ. Nếu dùng secrets.h cũ, thêm các trường mới theo secrets.example.h trước khi biên dịch.
+
+Mỗi tải muốn xem điện áp, dòng, công suất và kWh riêng phải có một PZEM riêng (nhiều PZEM có thể chung một bus UART nếu đặt địa chỉ Modbus khác nhau, như tủ 2). Tủ 1 dùng ESP-NOW (mã hóa PMK/LMK); tủ 2 dùng LoRa EBYTE E32-433T20D chế độ truyền suốt, mỗi gói có mã xác thực HMAC-SHA256 với khóa `LORA_KEY` dùng chung giữa master và node. Đây là LoRa điểm–điểm qua module E32, không phải LoRaWAN.
 
 Ví dụ muốn thêm quạt số 4 vào tủ 1: đặt `DEVICE_ID="fan-04"`, `DEVICE_NAME="Quat so 4"`, `CABINET_ID="cabinet-1"`, `DEVICE_TYPE="fan"`; chọn công suất/ngưỡng đúng thiết bị và cấp khóa riêng cho `fan-04` ở backend. Khởi động ESP32, kiểm tra Registration HTTP 201 (mới) hoặc 200 (đã khai báo), sau đó Telemetry HTTP 202. Khi chưa có thiết bị nào đăng ký, sơ đồ tủ thật hiển thị trống thay vì ba thiết bị mẫu.
 
 Muốn hiển thị số liệu từng thiết bị phải đo riêng từng nhánh. Công tơ tổng chỉ cung cấp số liệu tổng, không tự chia cho từng thiết bị. Không reset kWh mỗi lần gửi. Gói đầu lập mốc; gói thứ hai mới bắt đầu có điện năng chênh lệch.
 
 Nếu IP máy tính đổi khi đổi Wi-Fi/khởi động router, cập nhật API_URL trên ESP32. Triển khai qua Internet cần backend có địa chỉ HTTPS truy cập được và cấu hình CA cho firmware; việc đó khác với chạy LAN trong hướng dẫn này.
+
+## 6b. Hệ thống thực tế 2 tủ
+
+| Thành phần | Firmware | Thiết bị trên web | Đường truyền |
+| --- | --- | --- | --- |
+| Tủ 1: ESP32 + PZEM (MCB tổng) + relay 4 kênh + 4 công tắc | `powergrid_slave` | `esp32-node-01` | ESP-NOW → master |
+| Tủ 2: ESP32 + 2 PZEM (0x01 cụm làm lạnh, 0x02 quạt hút M5) + relay 2 kênh (lệnh AUTO) + cửa gió (A4988 + NEMA17, SQ1/SQ2) | `powergrid_lora_node` | `cabinet-2-mcb-01`, `cabinet-2-mcb-02` | LoRa E32 → master |
+| Máy chủ: ESP32 + E32 + anten | `powergrid_master` | – | WiFi → backend |
+
+- Lệnh relay từ web được backend giữ tới khi thiết bị báo đã thực hiện, hoặc tối đa 30 giây. Master hỏi lệnh mỗi giây; với LoRa, hai lần gửi lệnh tới cùng một thiết bị cách nhau tối thiểu 3 giây. Web báo lỗi nếu sau 35 giây thiết bị chưa xác nhận.
+- Ở tủ 2, relay chỉ có tác dụng khi công tắc xoay ở vị trí AUTO. Node mất liên lạc với master quá 120 giây thì tự tắt relay AUTO (trạng thái an toàn); chế độ MAN tại tủ không bị ảnh hưởng.
+- `LORA_KEY` trong `master_config.h` và trong `powergrid_lora_node.ino` phải giống hệt nhau, nếu không mọi gói LoRa bị bỏ.
+- Tên và loại thiết bị lưu ở Firestore theo lần đăng ký đầu tiên. Đổi tên bằng `node --env-file=.env scripts/rename-device.js <deviceId> "<tên>" <loại>` trong thư mục `backend`.
+- Thuyết minh thiết kế và câu hỏi bảo vệ: [THUYET_MINH_BAO_VE.md](THUYET_MINH_BAO_VE.md).
 
 ## 7. Kiểm tra đã nối thật
 
@@ -157,7 +173,7 @@ Nếu IP máy tính đổi khi đổi Wi-Fi/khởi động router, cập nhật 
 ## 8. Lỗi thường gặp
 
 | Lỗi | Kiểm tra |
-|---|---|
+| --- | --- |
 | Chưa cấu hình Firebase trên web | Bốn biến Firebase trong `frontend/.env.local`, khởi động lại FE |
 | Backend thiếu biến cấu hình | `backend/.env`, chạy đúng thư mục/lệnh |
 | Không tìm thấy credential | Đường dẫn JSON là đường dẫn trên máy người nhận; file phải tồn tại |

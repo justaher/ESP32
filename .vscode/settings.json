@@ -1,0 +1,25 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.terminal.activateEnvironment": true,
+  "platformio-ide.autoRebuildAutocompleteIndex": true,
+  // IntelliSense C/C++ lấy từ .vscode/c_cpp_properties.json (sinh bằng: python firmware/vscode_intellisense.py)
+  "C_Cpp.default.configurationProvider": "",
+  "C_Cpp.default.compileCommands": "",
+  "C_Cpp.intelliSenseEngine": "default",
+  "C_Cpp.errorSquiggles": "enabled",
+  "files.associations": {
+    "*.ino": "cpp",
+    "*.h": "cpp"
+  },
+  "search.exclude": {
+    "**/.pio": true,
+    "**/compile_commands.json": true,
+    "**/node_modules": true,
+    "**/dist": true
+  },
+  "files.watcherExclude": {
+    "**/.pio/**": true,
+    "**/node_modules/**": true
+  },
+  "terminal.integrated.cwd": "${workspaceFolder}"
+}

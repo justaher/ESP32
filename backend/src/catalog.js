@@ -1,15 +1,23 @@
+// Mô hình tòa nhà (bệnh viện / khách sạn): mỗi tầng 1 tủ điện, tủ tổng MSB ở tầng hầm cấp cho cả tòa nhà.
+// Master + server đặt ở phòng kỹ thuật. Bản vẽ: Ban_ve/Tu_tong, Ban_ve/Tu_1, Ban_ve/Tu_2.
 export const cabinets = [
   {
+    id: "cabinet-main",
+    name: "Tủ tổng MSB – RCCB tổng tòa nhà",
+    location: "LoRa 434 MHz · tầng hầm",
+    description: "RCCB 4P 40 A 30 mA cắt toàn bộ tòa nhà, PZEM đo tổng, trạng thái cầu dao qua tiếp điểm iOF/iSD, chống sét SPD",
+  },
+  {
     id: "cabinet-1",
-    name: "Tủ điện chiếu sáng",
-    location: "Khu vực A",
-    description: "Hệ thống đèn & phụ tải chiếu sáng",
+    name: "Tủ tầng 1 – Chiếu sáng & quạt",
+    location: "ESP-NOW 2,4 GHz",
+    description: "2 đèn, 2 quạt, PZEM đo tổng tủ sau MCB Q1",
   },
   {
     id: "cabinet-2",
-    name: "Tủ điện động lực",
-    location: "Khu vực B",
-    description: "Hệ thống bơm & thông gió",
+    name: "Tủ tầng 2 – Điều hòa gió tươi RTU",
+    location: "LoRa 434 MHz",
+    description: "PZEM đo tổng tủ, MAN/AUTO cho cụm làm lạnh (K1) và quạt hút M5 (K2), cửa gió motor bước",
   },
 ];
 // Test/simulator examples only. Live devices are registered in Firestore, never seeded automatically.
@@ -17,7 +25,7 @@ export const exampleDevices = [
   {
     id: "light-a",
     cabinetId: "cabinet-1",
-    name: "Chiếu sáng khu A",
+    name: "MCB tổng",
     type: "light",
     ratedPowerW: 3000,
   },

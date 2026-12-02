@@ -2,9 +2,10 @@ import { z } from "zod";
 export const deviceDefinition = z
   .object({
     id: z.string().regex(/^[a-z0-9-]{1,50}$/),
-    cabinetId: z.enum(["cabinet-1", "cabinet-2"]),
+    // cabinet-main = tủ tổng MSB (catalog.js, domain.js MAIN_CABINET); master khai báo "main-cabinet" vào tủ này
+    cabinetId: z.enum(["cabinet-main", "cabinet-1", "cabinet-2"]),
     name: z.string().trim().min(1).max(100),
-    type: z.enum(["light", "fan", "pump", "motor", "other"]),
+    type: z.enum(["light", "fan", "pump", "cooling", "motor", "power", "other"]),
     ratedPowerW: z.number().finite().positive().max(10000000),
     thresholds: z
       .object({

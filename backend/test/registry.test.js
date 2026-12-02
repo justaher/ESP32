@@ -136,3 +136,17 @@ test("Firestore registration is idempotent and does not reassign an existing dev
   );
   assert.equal(records.get(definition.id).cabinetId, "cabinet-1");
 });
+
+test("main cabinet (MSB) can be registered under cabinet-main", async () => {
+  const { deviceDefinition } = await import("../src/registry.js");
+  const msb = {
+    id: "main-cabinet",
+    cabinetId: "cabinet-main",
+    name: "Tủ tổng MSB – cầu dao tổng Q0",
+    type: "power",
+    ratedPowerW: 830,
+    thresholds: { minVoltage: 200, maxVoltage: 240, maxCurrent: 5.4, maxTemperature: 80 },
+  };
+  assert.equal(deviceDefinition.safeParse(msb).success, true);
+  assert.equal(deviceDefinition.safeParse({ ...msb, cabinetId: "cabinet-9" }).success, false);
+});

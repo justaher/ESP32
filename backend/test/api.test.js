@@ -107,7 +107,7 @@ test("API protects data, validates ingestion, enforces resolution and preserves 
     403,
   );
   const state = await (await request("/api/bootstrap", { headers })).json();
-  assert.equal(state.cabinets.length, 2);
+  assert.equal(state.cabinets.length, 3);
   assert.equal(state.devices.length, 6);
   assert.equal(state.todayKwh, null);
   assert.ok(state.devices.every((d) => !d.online));
@@ -148,8 +148,17 @@ test("API protects data, validates ingestion, enforces resolution and preserves 
     (await post({ ...sample, timestamp: "2020-01-01T00:00:00Z" })).status,
     400,
   );
+  assert.equal(
+    (
+      await post({
+        ...sample,
+        timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+      })
+    ).status,
+    202,
+  );
   assert.equal((await post(sample)).status, 202);
-  assert.equal(ingested, 1);
+  assert.equal(ingested, 2);
   const resolve = (id, note) =>
     request("/api/incidents/" + id + "/resolve", {
       method: "PATCH",
@@ -160,4 +169,117 @@ test("API protects data, validates ingestion, enforces resolution and preserves 
   assert.equal((await resolve("active", "Checked equipment")).status, 409);
   assert.equal((await resolve("missing", "Checked equipment")).status, 404);
   assert.equal((await resolve("closed", "Checked equipment")).status, 200);
+});
+
+test("allowlist mode rejects empty allowlists even when user is signed in", async (t) => {
+  const app = createApp({
+    store: {
+      listDevices: async () => [],
+      snapshot: async () => ({ readings: [], incidents: [], days: [] }),
+      resolve: async () => "ok",
+    },
+    verifyToken: async () => ({ email: "any-user@example.com" }),
+    allowedEmails: [],
+    deviceKeys: {},
+    accessMode: "allowlist",
+  });
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/bootstrap`, {
+    headers: { Authorization: "Bearer any-user" },
+  });
+  assert.equal(response.status, 403);
+});
+
+test("device key mismatches are rejected without crashing the request handler", async (t) => {
+  const app = createApp({
+    store: {
+      listDevices: async () => [],
+      snapshot: async () => ({ readings: [], incidents: [], days: [] }),
+      resolve: async () => "ok",
+      getDevice: async () => null,
+      registerDevice: async () => "created",
+    },
+    verifyToken: async () => ({ email: "operator@example.com" }),
+    accessMode: "registered",
+    deviceKeys: { "light-a": "0123456789abcdef0123456789abcdef01234567" },
+    frontendOrigin: "http://localhost:3000",
+  });
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/devices/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Device-Key": "short" },
+    body: JSON.stringify({
+      id: "light-a",
+      cabinetId: "cabinet-1",
+      name: "Test device",
+      type: "light",
+      ratedPowerW: 300,
+      thresholds: { minVoltage: 180, maxVoltage: 260, maxCurrent: 20, maxTemperature: 80 },
+    }),
+  });
+  assert.equal(response.status, 401);
+});
+
+test("missing frontend origin does not crash the app bootstrap", async (t) => {
+  const app = createApp({
+    store: {
+      listDevices: async () => [],
+      snapshot: async () => ({ readings: [], incidents: [], days: [] }),
+      resolve: async () => "ok",
+    },
+    verifyToken: async () => ({ email: "operator@example.com" }),
+    accessMode: "registered",
+    deviceKeys: {},
+  });
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/health`);
+  assert.equal(response.status, 200);
+});
+
+test("main cabinet node (cabinet-main) registers over HTTP and an unknown cabinet is rejected", async (t) => {
+  const registered = [];
+  const mainKey = "main-cabinet-test-key-0123456789abcdef";
+  const app = createApp({
+    store: {
+      listDevices: async () => [],
+      snapshot: async () => ({ readings: [], incidents: [], days: [] }),
+      resolve: async () => "ok",
+      getDevice: async () => null,
+      registerDevice: async (d) => (registered.push(d), "created"),
+    },
+    verifyToken: async () => ({ email: "operator@example.com" }),
+    accessMode: "registered",
+    deviceKeys: { "main-cabinet": mainKey },
+    frontendOrigin: "http://localhost:3000",
+  });
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const msb = {
+    id: "main-cabinet",
+    cabinetId: "cabinet-main",
+    name: "Tủ tổng MSB – RCCB tổng Q0",
+    type: "power",
+    ratedPowerW: 830,
+    thresholds: { minVoltage: 200, maxVoltage: 240, maxCurrent: 5.4, maxTemperature: 80 },
+  };
+  const post = (body) =>
+    fetch(`http://127.0.0.1:${server.address().port}/api/devices/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Device-Key": mainKey },
+      body: JSON.stringify(body),
+    });
+  const ok = await post(msb);
+  assert.equal(ok.status, 201);
+  assert.deepEqual(await ok.json(), { ok: true, status: "created" });
+  assert.equal(registered.length, 1);
+  assert.equal(registered[0].cabinetId, "cabinet-main");
+  assert.equal((await post({ ...msb, cabinetId: "cabinet-3" })).status, 400);
+  assert.equal(registered.length, 1);
 });

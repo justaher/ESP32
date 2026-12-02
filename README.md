@@ -1,6 +1,6 @@
 # PowerGrid — Giám sát tủ điện ESP32
 
-Web tiếng Việt, giao diện nền sáng, thẻ trắng, điểm nhấn xanh ngọc/cam. Tách **frontend React/TypeScript**, **backend Node.js/Express**, **Firebase Authentication + Cloud Firestore**, firmware ESP32.
+Web tiếng Việt, giao diện sáng/tối (theo hệ thống hoặc chọn tay), dùng tốt trên điện thoại. Tách **frontend React/TypeScript**, **backend Node.js/Express**, **Firebase Authentication + Cloud Firestore**, firmware ESP32.
 
 **Người nhận code từ Git:** xem [Hướng dẫn bàn giao và kết nối ESP32](docs/BAN_GIAO.md) để chạy từ đầu trên máy khác.
 
@@ -13,17 +13,21 @@ npm run setup
 npm run dev:fe
 ```
 
-Mở địa chỉ Local trong terminal (mặc định `http://localhost:3000`). Bấm **Xem thử bảng điều khiển** để dùng dữ liệu mẫu mà không cần Firebase hoặc phần cứng. Demo trong bộ nhớ trình duyệt, không ghi database, không giả đăng nhập Firebase. Đăng xuất bằng biểu tượng cạnh tài khoản; trên điện thoại dùng biểu tượng trên thanh đầu trang.
+Mở địa chỉ Local trong terminal (mặc định `http://localhost:3000`). Bấm **Xem thử bảng điều khiển** để dùng dữ liệu mẫu mà không cần Firebase hoặc phần cứng. Bản xem thử chạy bộ mô phỏng `lib/demo.ts` theo đúng hành vi firmware (trễ LoRa ~3–4 s, ESP-NOW ~1,5 s, mở cửa gió trước khi chạy quạt K2, failsafe 120 s) và có các tình huống dựng sẵn: Q0 nhảy, quá dòng tủ 2, K1 không hút, mất LoRa tủ 2. Không ghi database, không giả đăng nhập Firebase. Thoát bằng biểu tượng cạnh tài khoản; trên điện thoại dùng biểu tượng trên thanh đầu trang.
+
+Muốn xem trên điện thoại cùng mạng Wi-Fi: chạy `npm --prefix frontend run dev -- --host 0.0.0.0` rồi mở `http://<IP-LAN-máy-tính>:3000`.
 
 ## Chức năng
 
 - Đăng ký, đăng nhập/đăng xuất email và mật khẩu Firebase; đặt lại mật khẩu. Đăng ký thành công tự đăng nhập.
-- Tổng quan điện năng hôm nay/tháng này, công suất thiết bị trực tuyến, cảnh báo chưa xử lý.
-- Hai tủ chiếu sáng/động lực: chọn tủ → sơ đồ/danh sách thiết bị → thông số chi tiết.
-- Sơ đồ thiết bị thật lấy từ Firestore, không cố định ba thiết bị/tủ. ESP32 khai báo thiết bị trước khi gửi số liệu; thiết bị mới xuất hiện khi web đồng bộ. Ba thiết bị/tủ chỉ là dữ liệu demo.
-- Điện áp, dòng điện, công suất, kWh hôm nay/tích lũy; tần số, hệ số công suất, nhiệt độ nếu có cảm biến.
-- Biểu đồ và bảng điện năng tuần/tháng/năm, chọn thời gian, xuất CSV.
-- Tìm thiết bị/sự cố, lọc trạng thái, lưu ghi chú xử lý và người xử lý.
+- **Tổng quan:** một dòng kết luận sức khỏe hệ thống (bình thường / cần chú ý / có sự cố) kèm từng điểm kiểm tra: API, node mất kết nối, mất lưới, U/I ngoài ngưỡng, Q0 nhảy, SPD hỏng, cửa gió lỗi, K1/K2 lệch lệnh. Công suất toàn tòa nhà, kWh hôm nay/tháng, cảnh báo chưa xử lý.
+- **Sơ đồ hệ thống:** mặt cắt tòa nhà (MSB → tủ tầng 1 / tủ tầng 2 → cụm RTU trên mái) và đường truyền LoRa/ESP-NOW → MASTER → máy chủ → trình duyệt, đổi màu theo trạng thái thật; bấm vào tủ để mở chi tiết.
+- **Trang từng tủ (MSB, tầng 1, tầng 2 · RTU):** U/I/P trên thang đo có vùng ngưỡng, kWh, PF, Hz; cây mạch theo bản vẽ; trạng thái Q0/SPD/điện lưới (MSB); điều khiển 4 relay (tủ 1); điều khiển K1/K2 ở AUTO, so lệnh với tín hiệu opto A5 và cửa gió Y1 (tủ 2).
+- **Lệnh điều khiển:** hộp xác nhận vẽ đường đi lệnh Web → API → MASTER → LoRa/ESP-NOW → node → relay, nhắc điều kiện AUTO/MAN; báo khi tủ xác nhận hoặc quá 35 s.
+- **Kết nối:** chip đồng bộ (thời điểm, độ trễ máy chủ), tuổi số đo từng tủ, đếm ngược failsafe 120 s khi node mất LoRa.
+- **Biểu đồ:** xu hướng công suất trong phiên; điện năng tuần/tháng/năm theo tủ (gồm phần tải chung & tổn hao = MSB − tủ 1 − tủ 2), chi phí theo đơn giá, xuất CSV.
+- **Cảnh báo & nhật ký:** vòng đời sự cố Phát sinh → Bình thường lại → Xử lý (ghi chú, người xử lý), lọc theo tủ/trạng thái, tìm kiếm; nhật ký vận hành ghi lại mọi lần đóng/cắt, lệnh, mất/có kết nối giữa các lần đồng bộ (lưu trên trình duyệt).
+- Thiết bị thật lấy từ Firestore; ESP32 khai báo thiết bị trước khi gửi số liệu, thiết bị mới xuất hiện khi web đồng bộ.
 - Tự phát hiện vượt ngưỡng điện áp/dòng điện/nhiệt độ. Giữ cảnh báo tới khi người vận hành xác nhận sau khi hết lỗi.
 - Mẫu ESP32 gửi HTTP/HTTPS, NTP, khóa riêng thiết bị và chống cộng điện năng trùng khi retry.
 
@@ -32,9 +36,9 @@ Mở địa chỉ Local trong terminal (mặc định `http://localhost:3000`). 
 ```text
 ESP32/
 ├── frontend/                 # React, TypeScript, Vinext/Vite; cổng 3000
-│   ├── app/                  # Màn hình, layout, CSS
-│   ├── components/           # Biểu đồ
-│   ├── lib/                  # Firebase client, API, types, demo
+│   ├── app/                  # page.tsx (điều hướng), layout, CSS (globals, powergrid, landing)
+│   ├── components/           # Dashboard, CabinetView, SystemDiagram, Charts, Energy, Events, Login, ui
+│   ├── lib/                  # types (DataSource), model (giải mã trạng thái, sức khỏe), firebase (API thật), demo (mô phỏng)
 │   └── .env.example
 ├── backend/                  # Node.js + Express; cổng 4000
 │   ├── src/catalog.js        # Hai tủ, thiết bị, công suất và ngưỡng
@@ -86,7 +90,30 @@ Chưa có thông tin cảm biến thật nên firmware là **mẫu ESP32 + PZEM-
 7. Sketch gửi một deviceId. Dùng nhiều ESP32 hoặc mở rộng gateway đọc nhiều cảm biến và gửi từng deviceId. Muốn số liệu từng thiết bị phải đo riêng từng nhánh; công tơ tổng không tự tách tiêu thụ từng thiết bị.
 8. Điền tên, `CABINET_ID`, `DEVICE_TYPE`, `RATED_POWER_W` và ngưỡng trong `secrets.h` theo thiết bị thật. Nếu đã có secrets.h từ bản cũ, bổ sung các trường mới theo `secrets.example.h`. Firmware gọi `/api/devices/register` khi khởi động rồi mới gửi số liệu. Danh mục thật lưu ở Firestore `devices`; phần exampleDevices trong catalog chỉ phục vụ test/mô phỏng.
 
-Không reset bộ đếm kWh sau mỗi lần gửi. Mẫu đầu lập mốc; từ mẫu thứ hai bắt đầu tính điện năng. Thiết bị được coi là mất kết nối sau 60 giây không có dữ liệu mới. Firmware không điều khiển relay hoặc đóng/cắt tải.
+Không reset bộ đếm kWh sau mỗi lần gửi. Mẫu đầu lập mốc; từ mẫu thứ hai bắt đầu tính điện năng. Thiết bị được coi là mất kết nối sau 60 giây không có dữ liệu mới. Tủ 1 điều khiển trực tiếp 4 relay (đèn, quạt); tủ 2 chỉ gửi lệnh AUTO cho contactor, còn bảo vệ (RCCB, MCB, cầu chì, dừng khẩn) và chế độ MAN nằm trong mạch điện cứng của tủ; lệnh AUTO đi qua relay trung gian 24VDC. Xem [docs/BAN_GIAO.md](docs/BAN_GIAO.md) mục 6b.
+
+## Triển khai bản thật
+
+Bản thật gồm hai tiến trình độc lập: **backend** (Express, cổng 4000, giữ khóa Firebase Admin và khóa thiết bị) và **frontend** (web tĩnh + SSR của vinext, cổng 3000). MASTER ESP32 gửi số liệu và lấy lệnh từ backend; trình duyệt chỉ nói chuyện với backend qua `NEXT_PUBLIC_API_URL`.
+
+1. Cấu hình `backend/.env` và `frontend/.env.local` như mục *Kết nối Firebase* (không đưa file `.env` lên Git).
+2. Chạy backend trên máy luôn bật trong mạng của tủ (máy tính phòng kỹ thuật, mini PC…): `HOST=0.0.0.0`, rồi `npm --prefix backend start` (hoặc chạy bằng `pm2`/dịch vụ Windows để tự khởi động lại).
+3. Build và chạy frontend:
+
+```powershell
+npm run build
+npm --prefix frontend run start
+```
+
+4. Truy cập từ xa: đưa cả hai qua HTTPS (reverse proxy như Caddy/Nginx, hoặc Cloudflare Tunnel) với hai tên miền/đường dẫn riêng; đặt `NEXT_PUBLIC_API_URL` = địa chỉ HTTPS của backend **trước khi build**, `FRONTEND_ORIGIN` của backend = địa chỉ frontend, và thêm hostname frontend vào Firebase Authentication → Authorized domains.
+5. Frontend cũng có thể lên Cloudflare Workers (`vite.config.ts` đã có plugin Cloudflare): `npx @vinext/cloudflare deploy` trong `frontend`. Backend vẫn phải chạy riêng như bước 2.
+6. **Firebase Hosting** (web tĩnh, `firebase.json` + `.firebaserc` ở thư mục này):
+   - Cài và đăng nhập CLI một lần: `npm i -g firebase-tools`, `firebase login`.
+   - Đặt trong `frontend/.env.production.local`: các biến `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_SITE_URL=https://<project-id>.web.app` và `NEXT_PUBLIC_API_URL` = địa chỉ **HTTPS** của backend (trang HTTPS không gọi được API `http://`). Script `npm --prefix frontend run build:firebase` kiểm tra các biến này rồi xuất web tĩnh ra `frontend/dist/client`.
+   - Backend thêm `https://<project-id>.web.app,https://<project-id>.firebaseapp.com` vào `FRONTEND_ORIGIN`; Firebase Authentication → Authorized domains đã có sẵn hai tên miền này.
+   - `firebase deploy --only hosting,firestore` (tự chạy build:firebase trước khi tải lên; `firestore` triển khai `firebase/firestore.rules` chặn mọi truy cập trực tiếp và bật TTL 30 ngày cho `telemetry.expiresAt`).
+   - Xem thử bản tĩnh trước khi deploy: `firebase serve --only hosting` hoặc `python -m http.server 5050 --directory frontend/dist/client`.
+7. Sau khi deploy: đăng nhập, kiểm tra chip đồng bộ xanh, cả ba tủ "Trực tuyến", thử bật/tắt một relay tủ 1 và xem nhật ký ghi nhận lệnh.
 
 ## Kiểm tra
 
@@ -99,7 +126,7 @@ npm run build
 
 Test bao gồm quyền API, dữ liệu không hợp lệ, lịch UTC+7, kWh qua nửa đêm, reset/mất dữ liệu và cảnh báo. Chưa kiểm tra Firebase thật hoặc nạp board vì thiếu cấu hình/phần cứng. Cần thử với thiết bị thực trước khi dùng vận hành.
 
-Số liệu cập nhật mỗi 10 giây, biểu đồ mỗi phút. Chỉ cộng khoảng đo hợp lệ; khoảng gián đoạn >15 phút bị bỏ qua và tạo sự cố khi kết nối lại. Phân bổ điện năng qua nửa đêm theo tỷ lệ thời gian. Xem `docs/API.md` để biết giới hạn và schema. Màn hình lịch sử gồm tối đa 200 sự cố gần nhất toàn hệ thống và mọi sự cố chưa xử lý; bản ghi cũ hơn vẫn lưu database.
+Số liệu cập nhật mỗi 10 giây (bản xem thử 5 giây), biểu đồ điện năng mỗi phút. Chỉ cộng khoảng đo hợp lệ; khoảng gián đoạn >15 phút bị bỏ qua và tạo sự cố khi kết nối lại. Phân bổ điện năng qua nửa đêm theo tỷ lệ thời gian. Xem `docs/API.md` để biết giới hạn và schema. Màn hình lịch sử gồm tối đa 200 sự cố gần nhất toàn hệ thống và mọi sự cố chưa xử lý; bản ghi cũ hơn vẫn lưu database.
 
 Để mô phỏng đường truyền: dùng Firebase project **test riêng**, cấu hình backend rồi đặt `ALLOW_SIMULATED_WRITES=true`, chạy `npm run simulate` trong `backend`. Lệnh ghi dữ liệu thử vào database đã cấu hình, không dùng trên project dữ liệu thật. Demo trên web không cần lệnh này.
 
