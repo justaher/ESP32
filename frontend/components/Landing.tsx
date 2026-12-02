@@ -183,7 +183,7 @@ function BuildingVisual({ vals }: { vals: number[] }) {
         const [x, y] = iso(BW, BD - 0.5, k * FH + FH / 2);
         return (
           <path key={"ln" + k} d={`M${x + 4} ${y} Q ${(x + ANT.x) / 2 + 10} ${Math.min(y, ANT.y) - 34} ${ANT.x} ${ANT.y + 4}`}
-            className={k === 1 ? "lp-link espnow" : "lp-link lora"} style={{ animationDelay: `${k * 0.3}s` }} />
+            className={k === 2 ? "lp-link lora" : "lp-link espnow"} style={{ animationDelay: `${k * 0.3}s` }} />
         );
       })}
       {/* cabinets: pulsing node on the façade + floor tag */}
@@ -198,7 +198,7 @@ function BuildingVisual({ vals }: { vals: number[] }) {
             <circle cx={x} cy={y} r="5.5" fill="url(#lpNode)" />
             <g transform={`translate(${lx - 16} ${ly})`} className="lp-tag">
               <rect x="-126" y="-15" width="126" height="30" rx="15" />
-              <circle cx="-112" cy="0" r="4" className={k === 1 ? "c" : "a"} />
+              <circle cx="-112" cy="0" r="4" className={k === 2 ? "a" : "c"} />
               <text x="-102" y="0.5" className="t">{tag}</text>
               <text x="-11" y="5" className="v">{Math.round(vals[k])} W</text>
             </g>

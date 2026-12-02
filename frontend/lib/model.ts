@@ -1,7 +1,7 @@
 // Mô hình hệ thống thật (bản vẽ Ban_ve/Tu_tong, Tu_1, Tu_2 · firmware powergrid_*):
-//  - Tủ tổng MSB (cabinet-main, node "main-cabinet", LoRa ID 3): PZEM đo cả tòa nhà, trạng thái cầu dao tổng Q0.
+//  - Tủ tổng MSB (cabinet-main, node "main-cabinet", ESP-NOW node 1): PZEM đo cả tòa nhà, trạng thái cầu dao tổng Q0.
 //  - Tủ tầng 1  (cabinet-1, node "esp32-node-01", ESP-NOW): PZEM tổng tủ sau Q1, 4 relay đèn/quạt.
-//  - Tủ tầng 2  (cabinet-2, node "cabinet-2-mcb-01", LoRa ID 1): PZEM0 + CT0 cả tủ, lệnh AUTO KA1/KA2,
+//  - Tủ tầng 2  (cabinet-2, node "cabinet-2-mcb-01", LoRa node 3): PZEM0 + CT0 cả tủ, lệnh AUTO KA1/KA2,
 //    phản hồi contactor K1/K2 qua opto A5 (GPIO34/35), cửa gió Y1.
 // Mọi suy luận trạng thái của web nằm ở file này để kiểm tra được và dùng chung cho bản thật lẫn bản xem thử.
 import type { Device, Incident, Snapshot } from "./types";
@@ -40,8 +40,8 @@ const META: Record<string, CabinetMeta> = {
     short: "Tủ tổng MSB",
     floor: "Tầng hầm",
     role: "Cấp điện cả tòa nhà",
-    link: "LoRa",
-    linkDetail: "LoRa E32 · 434 MHz",
+    link: "ESP-NOW",
+    linkDetail: "ESP-NOW · 2,4 GHz",
     order: 0,
   },
   "cabinet-1": {

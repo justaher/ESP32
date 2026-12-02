@@ -645,7 +645,7 @@ export class DemoSim {
         {
           id: "cabinet-main",
           name: "Tủ tổng MSB – cầu dao tổng tòa nhà",
-          location: "LoRa 434 MHz · tầng hầm",
+          location: "ESP-NOW 2,4 GHz · tầng hầm",
           description:
             "Q0 RCCB 4P 40A 30mA cắt toàn bộ tòa nhà · PZEM đo tổng · trạng thái iOF/iSD · chống sét SPD",
         },

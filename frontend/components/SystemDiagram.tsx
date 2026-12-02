@@ -148,12 +148,12 @@ export function SystemDiagram({ nodes, mainClosed, rtu, master, server, onOpen }
         <path className={linkClass(msb)} d="M290,374 H360" />
         <text className="dg-link-label" x={350} y={122}>LoRa 434 MHz</text>
         <text className="dg-link-label" x={300} y={242}>ESP-NOW 2,4 GHz</text>
-        <text className="dg-link-label" x={296} y={366}>LoRa</text>
+        <text className="dg-link-label" x={296} y={366}>ESP-NOW</text>
 
         {/* Tủ điện */}
-        <CabinetBox id="cabinet-2" x={64} y={92} title="Tủ tầng 2 · RTU" tag="LORA ID 1 · K1/K2" node={t2} onOpen={onOpen} />
+        <CabinetBox id="cabinet-2" x={64} y={92} title="Tủ tầng 2 · RTU" tag="LORA NODE 3 · K1/K2" node={t2} onOpen={onOpen} />
         <CabinetBox id="cabinet-1" x={64} y={212} title="Tủ tầng 1" tag="ESP-NOW · 4 RELAY" node={t1} onOpen={onOpen} />
-        <CabinetBox id="cabinet-main" x={64} y={335} title="Tủ tổng MSB" tag="LORA ID 3 · Q0 · SPD" node={msb} onOpen={onOpen} />
+        <CabinetBox id="cabinet-main" x={64} y={335} title="Tủ tổng MSB" tag="ESP-NOW · Q0 · SPD" node={msb} onOpen={onOpen} />
 
         {/* Master + máy chủ */}
         <g className={`dg-box lv-${master.level}`} transform="translate(360 336)">

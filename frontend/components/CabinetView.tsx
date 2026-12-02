@@ -627,7 +627,7 @@ function CircuitTree({ device, data, live }: { device: Device; data: Snapshot; l
             },
           ],
         },
-        { label: "Node MSB · LoRa ID 3", sub: "Nguồn lấy trước Q0 (F2 → HLK-5M05): Q0 nhảy vẫn báo về được" },
+        { label: "Node MSB · ESP-NOW node 1", sub: "Nguồn lấy trước Q0 (F2 → HLK-5M05): Q0 nhảy vẫn báo về được" },
       ],
     };
   } else if (kind === "rtu") {
